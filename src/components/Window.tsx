@@ -21,8 +21,11 @@ interface WindowProps {
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onUpdatePosition: (pos: { x: number; y: number }) => void;
+  onOpenWindow?: (id: string) => void;
   children: React.ReactNode;
 }
+
+type MenuId = "file" | "view" | "help";
 
 export const Window: React.FC<WindowProps> = ({
   windowState,
@@ -32,12 +35,15 @@ export const Window: React.FC<WindowProps> = ({
   onMinimize,
   onToggleMaximize,
   onUpdatePosition,
+  onOpenWindow,
   children,
 }) => {
   const windowRef = useRef<HTMLDivElement>(null);
+  const menuBarRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(false);
+  const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -47,6 +53,60 @@ export const Window: React.FC<WindowProps> = ({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const el = windowRef.current;
+    if (el && !el.contains(document.activeElement)) {
+      el.focus({ preventScroll: true });
+    }
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (openMenu) {
+        setOpenMenu(null);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isActive, openMenu, onClose]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (menuBarRef.current && !menuBarRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [openMenu]);
+
+  const runMenuAction = (action: () => void) => {
+    sounds.playClick();
+    setOpenMenu(null);
+    action();
+  };
+
+  const toggleMenu = (menu: MenuId) => {
+    if (!isActive) onFocus();
+    setOpenMenu((prev) => (prev === menu ? null : menu));
+  };
 
   // Handle Dragging
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -122,7 +182,8 @@ export const Window: React.FC<WindowProps> = ({
       ref={windowRef}
       style={containerStyle}
       onClick={onFocus}
-      className={`win98-window-frame flex flex-col ${windowState.isMaximized || isMobile ? "win98-expanded" : ""} ${
+      tabIndex={-1}
+      className={`win98-window-frame flex flex-col outline-none ${windowState.isMaximized || isMobile ? "win98-expanded" : ""} ${
         isActive ? "shadow-2xl" : "shadow-md opacity-95"
       }`}
       role="dialog"
@@ -146,7 +207,12 @@ export const Window: React.FC<WindowProps> = ({
         </div>
 
         {/* Window Control Buttons */}
-        <div className="flex items-center gap-1 flex-shrink-0" onPointerDown={(e) => e.stopPropagation()}>
+        <div
+          className="flex items-center gap-1 flex-shrink-0"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
           <button
             onClick={() => {
               sounds.playClick();
@@ -189,11 +255,95 @@ export const Window: React.FC<WindowProps> = ({
       </div>
 
       {/* Menu Bar */}
-      <div className="flex items-center gap-3 px-2 py-0.5 bg-[#c0c0c0] text-[11px] border-b border-[#808080]">
-        <span className="cursor-pointer hover:bg-[#000080] hover:text-white px-1">File</span>
-        <span className="cursor-pointer hover:bg-[#000080] hover:text-white px-1">Edit</span>
-        <span className="cursor-pointer hover:bg-[#000080] hover:text-white px-1">View</span>
-        <span className="cursor-pointer hover:bg-[#000080] hover:text-white px-1">Help</span>
+      <div
+        ref={menuBarRef}
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex items-center gap-1 px-2 py-0.5 bg-[#c0c0c0] text-[11px] border-b border-[#808080]"
+      >
+        <div className="relative">
+          <button
+            type="button"
+            className="win98-menubar-btn"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === "file"}
+            onClick={() => toggleMenu("file")}
+          >
+            File
+          </button>
+          {openMenu === "file" && (
+            <div role="menu" aria-label="File" className="win98-menu-dropdown">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runMenuAction(onClose)}
+              >
+                Tutup Jendela
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            className="win98-menubar-btn"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === "view"}
+            onClick={() => toggleMenu("view")}
+          >
+            View
+          </button>
+          {openMenu === "view" && (
+            <div role="menu" aria-label="View" className="win98-menu-dropdown">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runMenuAction(onMinimize)}
+              >
+                Perkecil
+              </button>
+              {!isMobile && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runMenuAction(onToggleMaximize)}
+                >
+                  {windowState.isMaximized ? "Kembalikan Ukuran" : "Perbesar"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            className="win98-menubar-btn"
+            aria-haspopup="menu"
+            aria-expanded={openMenu === "help"}
+            onClick={() => toggleMenu("help")}
+          >
+            Help
+          </button>
+          {openMenu === "help" && (
+            <div role="menu" aria-label="Help" className="win98-menu-dropdown">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runMenuAction(() => onOpenWindow?.("about"))}
+              >
+                Tentang Rio
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runMenuAction(() => onOpenWindow?.("contact"))}
+              >
+                Hubungi Rio
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Window Body (Scrollable Client Area) */}

@@ -7,31 +7,16 @@ interface DownloadWindowProps {
 }
 
 export const DownloadWindow: React.FC<DownloadWindowProps> = ({ onClose }) => {
-  const [downloading, setDownloading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [finished, setFinished] = useState(false);
+  const [downloadStarted, setDownloadStarted] = useState(false);
 
   const startDownload = () => {
-    setDownloading(true);
-    setProgress(15);
-
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 90) {
-          clearInterval(interval);
-          setFinished(true);
-          // Trigger actual browser download
-          const link = document.createElement("a");
-          link.href = cvData.personal.pdfDownloadUrl;
-          link.download = "CV_Reunard_Rio_EK.pdf";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          return 100;
-        }
-        return prev + 25;
-      });
-    }, 200);
+    const link = document.createElement("a");
+    link.href = cvData.personal.pdfDownloadUrl;
+    link.download = "CV_Reunard_Rio_EK.pdf";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setDownloadStarted(true);
   };
 
   const openDirectly = () => {
@@ -49,7 +34,7 @@ export const DownloadWindow: React.FC<DownloadWindowProps> = ({ onClose }) => {
             File Download: CV Asli Reunard Rio E.K
           </h3>
           <p className="text-[12px] text-[#333333] leading-snug">
-            Anda akan mengunduh berkas Curriculum Vitae resmi dalam format PDF (ukuran 567 KB).
+            Anda akan mengunduh berkas Curriculum Vitae resmi dalam format PDF.
           </p>
         </div>
       </div>
@@ -63,35 +48,17 @@ export const DownloadWindow: React.FC<DownloadWindowProps> = ({ onClose }) => {
           <span className="text-[#606060]">Tipe Berkas:</span>
           <span>Adobe Acrobat Document (.pdf)</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-[#606060]">Ukuran:</span>
-          <span>567 KB</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-[#606060]">Sumber:</span>
-          <span className="font-mono text-[#000080]">c:\project\cv_rio\public</span>
-        </div>
       </div>
 
-      {downloading && (
-        <div className="mb-3">
-          <div className="flex justify-between text-[11px] mb-1">
-            <span>Proses Mengunduh:</span>
-            <span className="font-mono font-bold">{progress}%</span>
-          </div>
-          {/* Windows 98 Progress Bar */}
-          <div className="h-5 win98-bevel-in bg-white p-0.5 overflow-hidden flex">
-            <div
-              className="h-full bg-[#000080] transition-all duration-200"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          {finished && (
-            <p className="text-[11px] text-[#008000] font-bold mt-1 text-center">
-              ✓ Berkas berhasil diunduh ke komputer Anda!
-            </p>
-          )}
-        </div>
+      {downloadStarted && (
+        <p
+          role="status"
+          className="mb-3 p-2 win98-bevel-in-gray text-[11px] text-[#333333] leading-snug"
+        >
+          Permintaan unduhan sudah dikirim ke browser Anda. Periksa folder
+          Unduhan; jika berkas tidak muncul, gunakan tombol Buka di Tab Baru
+          lalu simpan dari penampil PDF.
+        </p>
       )}
 
       {/* Buttons */}
@@ -105,14 +72,16 @@ export const DownloadWindow: React.FC<DownloadWindowProps> = ({ onClose }) => {
         </button>
         <button
           onClick={startDownload}
-          disabled={downloading && !finished}
           className="win98-btn font-bold text-[#000080] text-[12px]"
           type="button"
         >
           <span>💾</span> Simpan Berkas
         </button>
         <button
-          onClick={onClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
           className="win98-btn text-[12px]"
           type="button"
         >

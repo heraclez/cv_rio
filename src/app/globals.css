@@ -58,6 +58,59 @@ body {
   padding: 3px;
 }
 
+.win98-menubar-btn {
+  background: transparent;
+  border: 0;
+  padding: 1px 4px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #000000;
+  cursor: pointer;
+}
+
+.win98-menubar-btn:hover,
+.win98-menubar-btn[aria-expanded="true"] {
+  background: var(--win-navy);
+  color: #ffffff;
+}
+
+.win98-menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  min-width: 160px;
+  margin-top: 1px;
+  padding: 2px;
+  background: var(--win-gray);
+  box-shadow: inset 1px 1px 0px #ffffff,
+              inset -1px -1px 0px #000000,
+              inset 2px 2px 0px #dfdfdf,
+              inset -2px -2px 0px #808080,
+              2px 2px 0px rgba(0, 0, 0, 0.25);
+}
+
+.win98-menu-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px;
+  color: #000000;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.win98-menu-dropdown button:hover,
+.win98-menu-dropdown button:focus-visible {
+  background: var(--win-navy);
+  color: #ffffff;
+  outline: none;
+}
+
 /* Let content use the available space when a window fills the screen. */
 .win98-expanded .win98-window-content > div {
   width: 100%;

@@ -41,6 +41,7 @@ export const Desktop: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [crtEnabled, setCrtEnabled] = useState<boolean>(false);
   const [desktopBg, setDesktopBg] = useState<string>("#008080");
+  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(false);
   const [isShutDown, setIsShutDown] = useState<boolean>(false);
   const [maxZIndex, setMaxZIndex] = useState<number>(100);
 
@@ -153,6 +154,38 @@ export const Desktop: React.FC = () => {
     sounds.enabled = soundEnabled;
   }, [soundEnabled]);
 
+  // Restore saved display settings (sound, CRT, desktop color)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("rio-desktop-settings");
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          sound?: unknown;
+          crt?: unknown;
+          bg?: unknown;
+        };
+        if (typeof saved.sound === "boolean") setSoundEnabled(saved.sound);
+        if (typeof saved.crt === "boolean") setCrtEnabled(saved.crt);
+        if (typeof saved.bg === "string") setDesktopBg(saved.bg);
+      }
+    } catch {
+      // Ignore unreadable or blocked storage
+    }
+    setSettingsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    try {
+      localStorage.setItem(
+        "rio-desktop-settings",
+        JSON.stringify({ sound: soundEnabled, crt: crtEnabled, bg: desktopBg })
+      );
+    } catch {
+      // Ignore blocked storage
+    }
+  }, [settingsLoaded, soundEnabled, crtEnabled, desktopBg]);
+
   // Center About window on desktop mount based on window width
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth > 768) {
@@ -189,33 +222,32 @@ export const Desktop: React.FC = () => {
     );
   };
 
+  const topmostVisibleWindow = (list: WindowState[]) =>
+    list
+      .filter((w) => w.isOpen && !w.isMinimized)
+      .sort((a, b) => b.zIndex - a.zIndex)[0];
+
   const closeWindow = (id: string) => {
+    const remaining = topmostVisibleWindow(
+      windows.filter((w) => w.id !== id)
+    );
     setWindows((prev) =>
       prev.map((w) => (w.id === id ? { ...w, isOpen: false } : w))
     );
     if (activeWindowId === id) {
-      const remainingOpen = windows.filter((w) => w.isOpen && w.id !== id);
-      if (remainingOpen.length > 0) {
-        setActiveWindowId(remainingOpen[remainingOpen.length - 1].id);
-      } else {
-        setActiveWindowId(null);
-      }
+      setActiveWindowId(remaining ? remaining.id : null);
     }
   };
 
   const minimizeWindow = (id: string) => {
+    const remaining = topmostVisibleWindow(
+      windows.filter((w) => w.id !== id)
+    );
     setWindows((prev) =>
       prev.map((w) => (w.id === id ? { ...w, isMinimized: true } : w))
     );
     if (activeWindowId === id) {
-      const remaining = windows.filter(
-        (w) => w.isOpen && !w.isMinimized && w.id !== id
-      );
-      if (remaining.length > 0) {
-        setActiveWindowId(remaining[remaining.length - 1].id);
-      } else {
-        setActiveWindowId(null);
-      }
+      setActiveWindowId(remaining ? remaining.id : null);
     }
   };
 
@@ -374,6 +406,7 @@ export const Desktop: React.FC = () => {
           onMinimize={() => minimizeWindow(win.id)}
           onToggleMaximize={() => toggleMaximize(win.id)}
           onUpdatePosition={(pos) => updatePosition(win.id, pos)}
+          onOpenWindow={(targetId) => openWindow(targetId)}
         >
           {win.id === "about" && (
             <AboutWindow onOpenWindow={(targetId) => openWindow(targetId)} />

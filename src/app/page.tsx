@@ -4,8 +4,39 @@ import { cvData } from "@/data/cvData";
 export default function Home() {
   const { personal, experience, education, skillCategories, certificates } = cvData;
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: personal.name,
+    alternateName: personal.formalName,
+    jobTitle: personal.title,
+    url: "https://rioerixchon.my.id",
+    image: `https://rioerixchon.my.id${personal.avatarUrl}`,
+    email: `mailto:${personal.email}`,
+    telephone: personal.phone,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Sidoarjo",
+      addressRegion: "Jawa Timur",
+      addressCountry: "ID",
+    },
+    sameAs: [personal.githubUrl],
+    knowsAbout: [
+      "PHP",
+      "CodeIgniter",
+      "MySQL",
+      "PostgreSQL",
+      "Linux",
+      "IT Support",
+    ],
+  };
+
   return (
     <main className="relative w-screen h-screen overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Interactive Windows 98 Desktop Experience */}
       <Desktop />
 
